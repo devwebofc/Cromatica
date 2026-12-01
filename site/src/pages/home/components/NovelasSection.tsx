@@ -15,17 +15,15 @@ interface Novela {
   coverHotspot?: { x?: number; y?: number } | null
 }
 
-interface NovelasSectionProps {
-  onPlay: (url: string) => void
-}
-
 const pad = (n: number) => String(n).padStart(2, '0')
 
-export const NovelasSection: React.FC<NovelasSectionProps> = ({ onPlay }) => {
+export const NovelasSection: React.FC = () => {
   const [novelas, setNovelas] = useState<Novela[]>(DEFAULT_NOVELAS)
   const [isDemo, setIsDemo] = useState(true)
   const [canPrev, setCanPrev] = useState(false)
   const [canNext, setCanNext] = useState(true)
+  // Card com a sinopse aberta (só um por vez)
+  const [openId, setOpenId] = useState<string | null>(null)
   const railRef = useRef<HTMLUListElement>(null)
 
   useEffect(() => {
@@ -97,12 +95,13 @@ export const NovelasSection: React.FC<NovelasSectionProps> = ({ onPlay }) => {
           const hy = n.coverHotspot?.y ?? 0.5
           const meta = [n.genre, n.episodes ? `${n.episodes} episódios` : null].filter(Boolean).join(' · ')
 
+          const id = n._id || String(i)
+          const isOpen = openId === id
+          const synopsisId = `nv-sinopse-${id}`
+
           return (
-            <li key={n._id || i} style={{ ['--tile-color' as string]: TILE_COLORS[k] }}>
-              <article
-                className={`${styles.nvCard} ${watchUrl ? styles.nvCardPlay : ''}`}
-                onClick={() => watchUrl && onPlay(watchUrl)}
-              >
+            <li key={id} style={{ ['--tile-color' as string]: TILE_COLORS[k] }}>
+              <article className={`${styles.nvCard} ${isOpen ? styles.nvCardOpen : ''}`}>
                 <div className={styles.nvCover} aria-hidden="true">
                   {coverUrl ? (
                     <img
@@ -130,19 +129,35 @@ export const NovelasSection: React.FC<NovelasSectionProps> = ({ onPlay }) => {
                 <div className={styles.nvBody}>
                   {meta && <span className={styles.nvMeta}>{meta}</span>}
                   <h3>{n.title}</h3>
-                  {n.synopsis && <p>{n.synopsis}</p>}
-                  {watchUrl && (
-                    <button
-                      type="button"
-                      className={`pill ${styles.nvWatch}`}
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        onPlay(watchUrl)
-                      }}
-                    >
-                      <span aria-hidden="true">▶</span> Assistir
-                    </button>
+                  {n.synopsis && (
+                    <div className={styles.nvSyn} id={synopsisId} aria-hidden={!isOpen}>
+                      <p>{n.synopsis}</p>
+                    </div>
                   )}
+                  <div className={styles.nvActions}>
+                    {watchUrl && (
+                      <a
+                        className={`pill ${styles.nvWatch}`}
+                        href={watchUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`Assistir ${n.title} (abre em nova aba)`}
+                      >
+                        <span aria-hidden="true">▶</span> Assistir
+                      </a>
+                    )}
+                    {n.synopsis && (
+                      <button
+                        type="button"
+                        className={styles.nvSynBtn}
+                        aria-expanded={isOpen}
+                        aria-controls={synopsisId}
+                        onClick={() => setOpenId(isOpen ? null : id)}
+                      >
+                        {isOpen ? 'Fechar sinopse' : 'Ver sinopse'}
+                      </button>
+                    )}
+                  </div>
                 </div>
               </article>
             </li>

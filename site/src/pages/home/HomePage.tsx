@@ -29,7 +29,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onPlayVideo, onSelectMember 
         <WheelSection />
         <FilmesSection onPlay={onPlayVideo} />
         <VideoSection />
-        <NovelasSection onPlay={onPlayVideo} />
+        <NovelasSection />
         <FestivalSection onPlay={onPlayVideo} />
         <TeamSection onSelectMember={onSelectMember} />
         <StepsSection />

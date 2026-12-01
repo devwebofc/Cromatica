@@ -1017,10 +1017,6 @@
   transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.35s;
 }
 
-.nvCardPlay {
-  cursor: pointer;
-}
-
 .nvCard:hover,
 .nvCard:focus-within {
   transform: translateY(-0.4rem);
@@ -1031,6 +1027,23 @@
   position: absolute;
   inset: 0;
   z-index: -1;
+  overflow: hidden;
+  transform-origin: 50% 0%;
+  transition:
+    transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1),
+    border-radius 0.6s,
+    filter 0.6s;
+}
+
+/* "Ver sinopse": a capa dá um zoom out e escurece, abrindo espaço para o texto */
+.nvCardOpen .nvCover {
+  transform: scale(0.84) translateY(4%);
+  border-radius: 1.1rem;
+  filter: brightness(0.5) saturate(0.9);
+}
+
+.nvCardOpen .nvNum {
+  opacity: 0;
 }
 
 .nvCover img,
@@ -1046,6 +1059,11 @@
 .nvCard:hover .nvCover img,
 .nvCard:hover .nvGen {
   transform: scale(1.05);
+}
+
+.nvCardOpen:hover .nvCover img,
+.nvCardOpen:hover .nvGen {
+  transform: none;
 }
 
 .nvGen::after {
@@ -1068,6 +1086,7 @@
 }
 
 .nvNum {
+  transition: opacity 0.3s;
   position: absolute;
   top: 1rem;
   left: 1.1rem;
@@ -1117,18 +1136,67 @@
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
 }
 
-.nvBody p {
-  font-size: 0.92rem;
-  line-height: 1.4;
-  color: rgba(255, 255, 255, 0.85);
-  margin: 0 0 1rem;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
+/* Sinopse: fechada por padrão, abre com animação de altura */
+.nvSyn {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-rows 0.5s cubic-bezier(0.2, 0.7, 0.2, 1),
+    opacity 0.35s,
+    visibility 0.5s;
+}
+
+.nvSyn p {
+  min-height: 0;
   overflow: hidden;
+  margin: 0;
+  padding-bottom: 1rem;
+  font-size: 0.95rem;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.nvCardOpen .nvSyn {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0.1s;
+}
+
+.nvActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.nvSynBtn {
+  border: 0;
+  border-radius: 999px;
+  padding: 0.6rem 1rem;
+  background: rgba(0, 0, 0, 0.25);
+  backdrop-filter: blur(6px);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.7);
+  color: #fff;
+  font: 600 0.9rem var(--txt);
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.nvSynBtn:hover {
+  background: #fff;
+  color: var(--ink);
+}
+
+.nvCardOpen .nvSynBtn {
+  background: #fff;
+  color: var(--ink);
 }
 
 .nvWatch:global(.pill) {
+  text-decoration: none;
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
@@ -1158,8 +1226,10 @@
     animation: none;
   }
   .nvCard,
+  .nvCover,
   .nvCover img,
-  .nvGen {
+  .nvGen,
+  .nvSyn {
     transition: none;
   }
 }

@@ -1,7 +1,5 @@
 import {defineType, defineField} from 'sanity'
 
-const VIDEO_HOSTS = /^https:\/\/(www\.)?(youtube\.com|youtu\.be|vimeo\.com)\//
-
 export default defineType({
   name: 'novela',
   title: 'Novela',
@@ -52,13 +50,11 @@ export default defineType({
     }),
     defineField({
       name: 'watchUrl',
-      title: 'Link para assistir (opcional)',
+      title: 'Link dos episódios (opcional)',
       type: 'url',
-      description: 'Link de um vídeo do YouTube ou do Vimeo. Abre dentro do site.',
-      validation: (Rule) =>
-        Rule.uri({scheme: ['https']}).custom((url) =>
-          !url || VIDEO_HOSTS.test(url) ? true : 'Use um link do YouTube ou do Vimeo.'
-        ),
+      description:
+        'Link onde estão os episódios da novela (playlist, canal ou página). O botão "Assistir" do card abre este link em uma nova aba.',
+      validation: (Rule) => Rule.uri({scheme: ['https']}),
     }),
     defineField({
       name: 'order',
