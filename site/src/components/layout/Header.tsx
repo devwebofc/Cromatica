@@ -16,7 +16,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMenu, menuOpen }) => {
       <nav>
         <a href="#capitulos">Sobre</a>
         <a href="#filmes">Filmes</a>
-        <a href="#novelas">Novelas</a>
+        <a href="#novelas" className="nav-hot">Novelas</a>
         <a href="#festival">Festival</a>
         <a href="#equipe">Equipe</a>
         <a href="#contato">Contato</a>

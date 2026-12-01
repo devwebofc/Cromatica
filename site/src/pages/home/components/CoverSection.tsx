@@ -61,6 +61,9 @@ export const CoverSection: React.FC<CoverSectionProps> = ({ onPlay }) => {
             Do primeiro acorde ao set de filmagem: arte que transforma vidas.
           </p>
           <div className={styles.cvCta}>
+            <a className={`pill ${styles.cvNovelas}`} href="#novelas">
+              <span aria-hidden="true">▶</span> Assistir às novelas
+            </a>
             <a className="pill" href="#filmes">
               Ver os filmes
             </a>

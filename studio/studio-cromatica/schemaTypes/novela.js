@@ -47,7 +47,7 @@ export default defineType({
       title: 'Capa (opcional)',
       type: 'image',
       description:
-        'Foto vertical (proporção 3:4). O site deixa a imagem em preto e branco e mostra a cor da novela ao passar o mouse. Sem capa, aparece um fundo padrão.',
+        'Imagem vertical, formato de celular (proporção 9:16, ex.: 1080 × 1920). O site coloca uma camada escura leve por cima para destacar o texto. Use o ponto de foco (hotspot) para escolher a parte da imagem que não pode ser cortada. Sem capa, aparece um fundo padrão.',
       options: {hotspot: true},
     }),
     defineField({

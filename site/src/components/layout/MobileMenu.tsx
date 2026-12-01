@@ -14,7 +14,7 @@ export const MobileMenu: React.FC<MobileMenuProps> = ({ isOpen, onClose }) => {
       <a href="#filmes" onClick={onClose}>
         Filmes
       </a>
-      <a href="#novelas" onClick={onClose}>
+      <a href="#novelas" className="nav-hot" onClick={onClose}>
         Novelas
       </a>
       <a href="#festival" onClick={onClose}>

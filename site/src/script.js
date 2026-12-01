@@ -232,7 +232,7 @@ export async function fetchSanityList(type) {
   const api = `https://${CMS_CONFIG.projectId}.apicdn.sanity.io/v2024-01-01/data/query/${CMS_CONFIG.dataset || 'production'}`
   const queries = {
     filmes: '*[_type == "filme" && published == true] | order(order asc) {_id, title, description, videoUrl}',
-    novelas: '*[_type == "novela" && published == true] | order(order asc) {_id, title, genre, episodes, status, synopsis, watchUrl, "cover": cover.asset->url}',
+    novelas: '*[_type == "novela" && published == true] | order(order asc) {_id, title, genre, episodes, status, synopsis, watchUrl, "cover": cover.asset->url, "coverHotspot": cover.hotspot{x, y}}',
   }
   const q = queries[type]
   if (!q) return null

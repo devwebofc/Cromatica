@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import styles from '../styles.module.css'
 import { DEFAULT_NOVELAS, fetchSanityList, safeUrl, TILE_COLORS, TILE_X, TILE_Y } from '../../../script'
 
@@ -11,6 +11,8 @@ interface Novela {
   synopsis?: string
   watchUrl?: string
   cover?: string
+  /** Ponto de foco da capa definido no Sanity (0 a 1) */
+  coverHotspot?: { x?: number; y?: number } | null
 }
 
 interface NovelasSectionProps {
@@ -22,8 +24,9 @@ const pad = (n: number) => String(n).padStart(2, '0')
 export const NovelasSection: React.FC<NovelasSectionProps> = ({ onPlay }) => {
   const [novelas, setNovelas] = useState<Novela[]>(DEFAULT_NOVELAS)
   const [isDemo, setIsDemo] = useState(true)
-  const [activeIndex, setActiveIndex] = useState(0)
-  const featRef = useRef<HTMLElement>(null)
+  const [canPrev, setCanPrev] = useState(false)
+  const [canNext, setCanNext] = useState(true)
+  const railRef = useRef<HTMLUListElement>(null)
 
   useEffect(() => {
     let mounted = true
@@ -32,7 +35,6 @@ export const NovelasSection: React.FC<NovelasSectionProps> = ({ onPlay }) => {
         if (mounted && Array.isArray(res) && res.length > 0) {
           setNovelas(res)
           setIsDemo(false)
-          setActiveIndex(0)
         }
       })
       .catch(() => {
@@ -43,25 +45,27 @@ export const NovelasSection: React.FC<NovelasSectionProps> = ({ onPlay }) => {
     }
   }, [])
 
-  const select = (i: number) => {
-    setActiveIndex(i)
-    // No celular a lista fica abaixo do destaque: volta para ele ao escolher.
-    const feat = featRef.current
-    if (feat && window.matchMedia('(max-width: 899px)').matches) {
-      const r = feat.getBoundingClientRect()
-      if (r.top < 0 || r.bottom > window.innerHeight) {
-        feat.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      }
-    }
+  // Habilita/desabilita as setas conforme a posição da faixa de capas
+  const updateArrows = useCallback(() => {
+    const rail = railRef.current
+    if (!rail) return
+    setCanPrev(rail.scrollLeft > 4)
+    setCanNext(rail.scrollLeft + rail.clientWidth < rail.scrollWidth - 4)
+  }, [])
+
+  useEffect(() => {
+    updateArrows()
+    window.addEventListener('resize', updateArrows)
+    return () => window.removeEventListener('resize', updateArrows)
+  }, [novelas, updateArrows])
+
+  const scrollRail = (dir: 1 | -1) => {
+    const rail = railRef.current
+    if (!rail) return
+    const card = rail.querySelector('li')
+    const step = card ? card.getBoundingClientRect().width + 16 : rail.clientWidth * 0.8
+    rail.scrollBy({ left: dir * step * Math.max(1, Math.floor(rail.clientWidth / step)), behavior: 'smooth' })
   }
-
-  const index = Math.min(activeIndex, novelas.length - 1)
-  const active = novelas[index]
-  if (!active) return null
-
-  const k = index % 6
-  const coverUrl = active.cover && safeUrl(active.cover)
-  const watchUrl = active.watchUrl && safeUrl(active.watchUrl)
 
   return (
     <section className={styles.nv} id="novelas">
@@ -70,84 +74,81 @@ export const NovelasSection: React.FC<NovelasSectionProps> = ({ onPlay }) => {
           <span className={styles.nvKicker}>Em cartaz na Cromática</span>
           <h2>Novelas</h2>
         </div>
-        <div>
-          <p>As histórias em episódios criadas pela Cromática. Escolha uma novela na programação.</p>
+        <div className={styles.nvIntro}>
+          <p>As histórias em episódios criadas pela Cromática, feitas para assistir no celular.</p>
           {isDemo && <small data-demo>(Conteúdo de teste)</small>}
+          <div className={styles.nvNav}>
+            <button type="button" aria-label="Novelas anteriores" disabled={!canPrev} onClick={() => scrollRail(-1)}>
+              ←
+            </button>
+            <button type="button" aria-label="Próximas novelas" disabled={!canNext} onClick={() => scrollRail(1)}>
+              →
+            </button>
+          </div>
         </div>
       </div>
 
-      <div className={`w ${styles.nvGrid}`} data-cms="novelas">
-        <article
-          ref={featRef}
-          key={active._id || index}
-          className={styles.nvFeat}
-          style={{ ['--tile-color' as string]: TILE_COLORS[k] }}
-        >
-          <div className={styles.nvPoster} aria-hidden="true">
-            {coverUrl ? (
-              <img src={`${coverUrl}?w=1200&auto=format`} alt="" />
-            ) : (
-              <div
-                className={styles.im}
-                style={{
-                  background: `radial-gradient(circle at ${TILE_X[k]}% ${TILE_Y[k]}%, #ececec 0, #8a8a8a 16%, #2a2a2a 42%, #050505 76%)`,
-                }}
-              />
-            )}
-            <span className={styles.nvNum}>{pad(index + 1)}</span>
-          </div>
+      <ul className={styles.nvRail} ref={railRef} onScroll={updateArrows} data-cms="novelas">
+        {novelas.map((n, i) => {
+          const k = i % 6
+          const coverUrl = n.cover && safeUrl(n.cover)
+          const watchUrl = n.watchUrl && safeUrl(n.watchUrl)
+          const hx = n.coverHotspot?.x ?? 0.5
+          const hy = n.coverHotspot?.y ?? 0.5
+          const meta = [n.genre, n.episodes ? `${n.episodes} episódios` : null].filter(Boolean).join(' · ')
 
-          <div className={styles.nvInfo}>
-            <div className={styles.nvTags}>
-              {active.status && <span className={styles.nvStatus}>{active.status}</span>}
-              {active.genre && <span>{active.genre}</span>}
-              {active.episodes ? <span>{active.episodes} episódios</span> : null}
-            </div>
-            <h3>{active.title}</h3>
-            {active.synopsis && <p>{active.synopsis}</p>}
-            {watchUrl && (
-              <button type="button" className={`pill ${styles.nvWatch}`} onClick={() => onPlay(watchUrl)}>
-                Assistir ↗
-              </button>
-            )}
-          </div>
-        </article>
+          return (
+            <li key={n._id || i} style={{ ['--tile-color' as string]: TILE_COLORS[k] }}>
+              <article
+                className={`${styles.nvCard} ${watchUrl ? styles.nvCardPlay : ''}`}
+                onClick={() => watchUrl && onPlay(watchUrl)}
+              >
+                <div className={styles.nvCover} aria-hidden="true">
+                  {coverUrl ? (
+                    <img
+                      src={`${coverUrl}?w=720&auto=format`}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      style={{ objectPosition: `${hx * 100}% ${hy * 100}%` }}
+                    />
+                  ) : (
+                    <div
+                      className={styles.nvGen}
+                      style={{
+                        background: `radial-gradient(circle at ${TILE_X[k]}% ${TILE_Y[k]}%, #fff 0, ${TILE_COLORS[k]} 22%, #2a2a2a 62%, #050505 92%)`,
+                      }}
+                    />
+                  )}
+                </div>
 
-        <div className={styles.nvGuide}>
-          <p className={styles.nvGuideHd}>
-            <span>Programação</span>
-            <span>
-              {pad(index + 1)} / {pad(novelas.length)}
-            </span>
-          </p>
-          <ol className={styles.nvList}>
-            {novelas.map((n, i) => {
-              const isActive = i === index
-              return (
-                <li key={n._id || i} style={{ ['--tile-color' as string]: TILE_COLORS[i % 6] }}>
-                  <button
-                    type="button"
-                    className={`${styles.nvItem} ${isActive ? styles.nvItemOn : ''}`}
-                    aria-pressed={isActive}
-                    onClick={() => select(i)}
-                  >
-                    <span className={styles.nvItemNum}>{pad(i + 1)}</span>
-                    <span className={styles.nvItemTx}>
-                      <b>{n.title}</b>
-                      <small>
-                        {[n.genre, n.episodes ? `${n.episodes} ep.` : null, n.status].filter(Boolean).join(' · ')}
-                      </small>
-                    </span>
-                    <span className={styles.nvItemGo} aria-hidden="true">
-                      →
-                    </span>
-                  </button>
-                </li>
-              )
-            })}
-          </ol>
-        </div>
-      </div>
+                <span className={styles.nvNum} aria-hidden="true">
+                  {pad(i + 1)}
+                </span>
+                {n.status && <span className={styles.nvStatus}>{n.status}</span>}
+
+                <div className={styles.nvBody}>
+                  {meta && <span className={styles.nvMeta}>{meta}</span>}
+                  <h3>{n.title}</h3>
+                  {n.synopsis && <p>{n.synopsis}</p>}
+                  {watchUrl && (
+                    <button
+                      type="button"
+                      className={`pill ${styles.nvWatch}`}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        onPlay(watchUrl)
+                      }}
+                    >
+                      <span aria-hidden="true">▶</span> Assistir
+                    </button>
+                  )}
+                </div>
+              </article>
+            </li>
+          )
+        })}
+      </ul>
     </section>
   )
 }
