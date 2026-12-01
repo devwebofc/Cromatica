@@ -1158,6 +1158,16 @@
   color: rgba(255, 255, 255, 0.92);
 }
 
+/* Sinopses longas (até 600 caracteres) rolam dentro do card */
+.nvCardOpen .nvSyn p {
+  overflow-y: auto;
+  max-height: min(14rem, 42svh);
+  padding-right: 0.4rem;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.5) transparent;
+  overscroll-behavior: contain;
+}
+
 .nvCardOpen .nvSyn {
   grid-template-rows: 1fr;
   opacity: 1;

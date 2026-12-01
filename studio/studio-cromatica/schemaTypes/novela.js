@@ -36,9 +36,9 @@ export default defineType({
       name: 'synopsis',
       title: 'Sinopse',
       type: 'text',
-      rows: 3,
-      description: 'Até 220 caracteres. Aparece quando a pessoa passa o mouse ou toca na capa.',
-      validation: (Rule) => Rule.max(220),
+      rows: 6,
+      description: 'Até 600 caracteres. Aparece no card quando a pessoa clica em "Ver sinopse".',
+      validation: (Rule) => Rule.max(600),
     }),
     defineField({
       name: 'cover',
